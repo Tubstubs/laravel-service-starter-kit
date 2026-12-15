@@ -342,7 +342,7 @@ the source for a fresh install, so add new module permissions there.
 - **Display settings** (Settings → Appearance, and the user menu): theme (system, light, dark), text size,
   contrast and motion. They are columns on `users`, so they follow the account to any device. A cookie keeps
   the last look used in the browser for the login page.
-- **Theme color** (Settings → Appearance, Super Admin only): blue, teal, plum or graphite, for everyone and
+- **Theme color** (Settings → Appearance, Super Admin only): blue, teal, plum, graphite, violet, ocean, cocoa or forest, for everyone and
   the login page. Stored in `app_settings`.
 - `tests/Unit/ColorContrastTest.php` checks that text is readable in every combination (4.5:1, or 7:1 in high
   contrast). Run it after changing a color in `app.css`.

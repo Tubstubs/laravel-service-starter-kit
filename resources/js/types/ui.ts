@@ -2,7 +2,15 @@ export type Appearance = 'light' | 'dark' | 'system';
 export type TextSize = 'default' | 'large' | 'larger';
 export type Contrast = 'system' | 'standard' | 'high';
 export type Motion = 'system' | 'full' | 'reduced';
-export type ThemeColor = 'blue' | 'teal' | 'plum' | 'graphite';
+export type ThemeColor =
+    | 'blue'
+    | 'teal'
+    | 'plum'
+    | 'graphite'
+    | 'violet'
+    | 'ocean'
+    | 'cocoa'
+    | 'forest';
 
 export type DisplaySettings = {
     appearance: Appearance;

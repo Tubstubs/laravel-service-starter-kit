@@ -9,4 +9,8 @@ enum ThemeColor: string
     case Teal = 'teal';
     case Plum = 'plum';
     case Graphite = 'graphite';
+    case Violet = 'violet';
+    case Ocean = 'ocean';
+    case Cocoa = 'cocoa';
+    case Forest = 'forest';
 }

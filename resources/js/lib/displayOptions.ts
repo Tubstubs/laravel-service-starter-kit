@@ -38,4 +38,8 @@ export const themeColors: Option<ThemeColor>[] = [
     { value: 'teal', label: 'Teal' },
     { value: 'plum', label: 'Plum' },
     { value: 'graphite', label: 'Graphite' },
+    { value: 'violet', label: 'Violet' },
+    { value: 'ocean', label: 'Ocean' },
+    { value: 'cocoa', label: 'Cocoa' },
+    { value: 'forest', label: 'Forest' },
 ];
