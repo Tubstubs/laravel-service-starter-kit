@@ -1,0 +1,360 @@
+@import 'tailwindcss';
+
+@import 'tw-animate-css';
+@import '@fontsource-variable/geist';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-sans:
+        'Geist Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+        system-ui, sans-serif;
+
+    --radius-lg: var(--radius);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-sm: calc(var(--radius) - 4px);
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+
+    --color-sidebar: var(--sidebar-background);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+
+    --color-success: var(--success);
+    --color-success-soft: var(--success-soft);
+    --color-warning: var(--warning);
+    --color-warning-soft: var(--warning-soft);
+    --color-info-soft: var(--info-soft);
+    --color-ai: var(--ai);
+    --color-ai-foreground: var(--ai-foreground);
+    --color-ai-soft: var(--ai-soft);
+}
+
+/*
+  The default border color has changed to `currentColor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
+        border-color: var(--color-gray-200, currentColor);
+    }
+}
+
+@layer utilities {
+    body,
+    html {
+        --font-sans:
+            'Geist Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+            system-ui, sans-serif;
+    }
+}
+
+:root {
+    --background: #f5f5f7;
+    --foreground: #1d1d1f;
+    --card: #ffffff;
+    --card-foreground: #1d1d1f;
+    --popover: #ffffff;
+    --popover-foreground: #1d1d1f;
+    --primary: #2e3be6;
+    --primary-foreground: #ffffff;
+    --secondary: #ececf0;
+    --secondary-foreground: #1d1d1f;
+    --muted: #ececf0;
+    --muted-foreground: #66666b;
+    --accent: #ececf0;
+    --accent-foreground: #1d1d1f;
+    --destructive: #c9261c;
+    --destructive-foreground: #ffffff;
+    --border: #e3e3e8;
+    --input: #8e8e93;
+    --ring: var(--primary);
+    --chart-1: #2e3be6;
+    --chart-2: #0f8a8a;
+    --chart-3: #a8406f;
+    --chart-4: #c7c7cc;
+    --chart-5: #e0592a;
+    --radius: 0.75rem;
+    --sidebar-background: #f5f5f7;
+    --sidebar: #f5f5f7;
+    --sidebar-foreground: #1d1d1f;
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: #ffffff;
+    --sidebar-accent-foreground: #1d1d1f;
+    --sidebar-border: #e3e3e8;
+    --sidebar-ring: var(--primary);
+
+    /* The kit's own colors (not in shadcn) */
+    --success: #1a7f45;
+    --success-soft: #e6f6ec;
+    --warning: #a05a00;
+    --warning-soft: #fff2e0;
+    --info-soft: #eef0ff;
+    --ai: #f5b800;
+    --ai-foreground: #1d1d1f;
+    --ai-soft: #fff7df;
+}
+
+.dark {
+    --background: #000000;
+    --foreground: #f5f5f7;
+    --card: #1c1c1e;
+    --card-foreground: #f5f5f7;
+    --popover: #1c1c1e;
+    --popover-foreground: #f5f5f7;
+    --primary: #7c87ff;
+    --primary-foreground: #000000;
+    --secondary: #2c2c2e;
+    --secondary-foreground: #f5f5f7;
+    --muted: #2c2c2e;
+    --muted-foreground: #a1a1a6;
+    --accent: #2c2c2e;
+    --accent-foreground: #f5f5f7;
+    --destructive: #ff6961;
+    --destructive-foreground: #000000;
+    --border: #38383a;
+    --input: #7c7c80;
+    --chart-1: #7c87ff;
+    --chart-2: #3fd0cb;
+    --chart-3: #f08cbc;
+    --chart-4: #48484a;
+    --chart-5: #ff8a5c;
+    --sidebar-background: #000000;
+    --sidebar: #000000;
+    --sidebar-foreground: #f5f5f7;
+    --sidebar-accent: #1c1c1e;
+    --sidebar-accent-foreground: #f5f5f7;
+    --sidebar-border: #38383a;
+
+    --success: #40d17c;
+    --success-soft: #0f2a19;
+    --warning: #ffad3b;
+    --warning-soft: #2e1f08;
+    --info-soft: #1c2050;
+    --ai: #f5b800;
+    --ai-foreground: #1d1d1f;
+    --ai-soft: #2a2410;
+}
+
+/*
+  Theme color, picked by the Super Admin for everyone (Settings > Appearance).
+  It only changes --primary. Charts, success, warning, info and the AI gold keep
+  their own colors because those mean something. The attribute sits on <html>, and
+  on each swatch of the picker so every choice shows its real color.
+  tests/Unit/ColorContrastTest.php checks that each one is readable.
+*/
+[data-theme-color='blue'] {
+    --primary: #2e3be6;
+}
+
+[data-theme-color='teal'] {
+    --primary: #0b6262;
+}
+
+[data-theme-color='plum'] {
+    --primary: #7f2c62;
+}
+
+[data-theme-color='graphite'] {
+    --primary: #3a3a3f;
+}
+
+.dark[data-theme-color='blue'],
+.dark [data-theme-color='blue'] {
+    --primary: #7c87ff;
+}
+
+.dark[data-theme-color='teal'],
+.dark [data-theme-color='teal'] {
+    --primary: #4fc9c4;
+}
+
+.dark[data-theme-color='plum'],
+.dark [data-theme-color='plum'] {
+    --primary: #eb8fc4;
+}
+
+.dark[data-theme-color='graphite'],
+.dark [data-theme-color='graphite'] {
+    --primary: #c7c7cc;
+}
+
+/* Text size: everything is sized in rem, so this scales text and spacing together. */
+html[data-text-size='large'] {
+    font-size: 112.5%;
+}
+
+html[data-text-size='larger'] {
+    font-size: 125%;
+}
+
+/*
+  High contrast: same layout, stronger values. Text is at least 7:1.
+  :not(.dark) keeps the light values from winning in dark mode.
+*/
+.high-contrast:not(.dark) {
+    --foreground: #000000;
+    --card-foreground: #000000;
+    --popover-foreground: #000000;
+    --secondary-foreground: #000000;
+    --accent-foreground: #000000;
+    --muted-foreground: #3d3d42;
+    --destructive: #9c1a12;
+    --border: #55555a;
+    --input: #3d3d42;
+    --ring: #000000;
+    --sidebar-foreground: #000000;
+    --sidebar-accent-foreground: #000000;
+    --sidebar-border: #55555a;
+    --sidebar-ring: #000000;
+    --success: #0e5c2f;
+    --warning: #6f3e00;
+}
+
+.dark.high-contrast {
+    --foreground: #ffffff;
+    --card-foreground: #ffffff;
+    --popover-foreground: #ffffff;
+    --secondary-foreground: #ffffff;
+    --accent-foreground: #ffffff;
+    --muted-foreground: #d6d6da;
+    --destructive: #ff9c96;
+    --border: #a1a1a6;
+    --input: #d6d6da;
+    --ring: #ffffff;
+    --sidebar-foreground: #ffffff;
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: #a1a1a6;
+    --sidebar-ring: #ffffff;
+}
+
+.dark.high-contrast[data-theme-color='blue'],
+.dark.high-contrast [data-theme-color='blue'] {
+    --primary: #aab1ff;
+}
+
+@layer base {
+    .high-contrast :focus-visible {
+        outline: 3px solid var(--ring) !important;
+        outline-offset: 2px;
+    }
+}
+
+/*
+  Reduced motion: menus, dialogs and the sidebar appear at once instead of sliding or
+  fading. The time is not 0 so "animation ended" events still fire. Loading spinners
+  keep turning, because a still spinner looks like a frozen page.
+*/
+.reduce-motion *:not(.animate-spin),
+.reduce-motion *::before,
+.reduce-motion *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+    body {
+        @apply bg-background text-foreground;
+    }
+}
+
+/*
+  Motion. Kept small and quiet: a short fade when a page opens, and
+  the top loading bar in the brand blue so it shows in light and dark mode.
+*/
+@keyframes page-in {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@utility animate-page-in {
+    animation: page-in 180ms ease-out both;
+}
+
+#nprogress .bar {
+    background: var(--primary) !important;
+}
+
+#nprogress .peg {
+    box-shadow:
+        0 0 10px var(--primary),
+        0 0 5px var(--primary) !important;
+}
+
+/*
+  People who ask their device for less motion get none: no fades, slides,
+  pulses or smooth scrolling. Spinners (role="status") keep turning, since
+  they are the only sign that something is still working.
+*/
+@media (prefers-reduced-motion: reduce) {
+    *:not([role='status']),
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

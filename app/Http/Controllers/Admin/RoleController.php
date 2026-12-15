@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\RoleRequest;
+use App\Services\RoleService;
+use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+use Inertia\Response;
+use Spatie\Permission\Models\Role;
+
+class RoleController extends Controller
+{
+    /**
+     * List the roles with what each one can do.
+     */
+    public function index(RoleService $roles): Response
+    {
+        // Deferred: the page opens at once with a skeleton, then the list loads.
+        $list = Inertia::defer(fn () => Role::query()
+            ->with('permissions:id,name')
+            ->withCount('users')
+            ->orderBy('name')
+            ->get()
+            ->map(fn (Role $role): array => [
+                'id' => $role->id,
+                'name' => $role->name,
+                'permissions' => $role->permissions->pluck('name')->sort()->values()->all(),
+                'users_count' => $role->getAttribute('users_count'),
+                'locked' => $roles->isSuperAdmin($role),
+            ]));
+
+        return Inertia::render('admin/roles/Index', [
+            'roles' => $list,
+            'permissions' => $roles->assignablePermissions(),
+        ]);
+    }
+
+    public function store(RoleRequest $request, RoleService $roles): RedirectResponse
+    {
+        $role = $roles->create($request->string('name')->trim()->value(), $request->permissionNames());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Added the {$role->name} role."]);
+
+        return back();
+    }
+
+    public function update(RoleRequest $request, Role $role, RoleService $roles): RedirectResponse
+    {
+        $roles->update($role, $request->string('name')->trim()->value(), $request->permissionNames());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Saved the {$role->name} role."]);
+
+        return back();
+    }
+
+    public function destroy(Role $role, RoleService $roles): RedirectResponse
+    {
+        $roles->delete($role);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Deleted the {$role->name} role."]);
+
+        return back();
+    }
+}

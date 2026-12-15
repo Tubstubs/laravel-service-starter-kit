@@ -1,0 +1,22 @@
+# Frontend rules
+
+- shadcn-vue components only. Never a bare `<button>` or ad-hoc Tailwind-only component.
+- Theme colors only (the tokens in `resources/css/app.css`). Never `bg-blue-500` or a hex value in a template.
+- Default look: Geist font, flat panels, generous spacing. A project can set its own design direction in `.claude/rules/project.md`; follow that when it exists.
+- Color only when it means something: `success`, `warning`, `info-soft` and `destructive` for real states. Red is for errors and the final Delete button only.
+- AI content (if the project has any) uses the gold `ai` token, a spark icon and the words "Suggested by AI". Nothing else is gold.
+- No template look:
+    - No all-caps labels, no monospace IDs, no gradients.
+    - No boxed badges everywhere: a pill or box only for a real state (a status, a count). A line of details uses middle dots.
+    - No row of look-alike KPI cards. Show the few numbers that matter, with what they mean.
+    - Drop a label that repeats what is beside it.
+    - Sentence case for titles, menu items and buttons ("Incident reports", not "Incident Reports").
+    - Plain words, no unexplained abbreviations. Error messages say what to fix, never a field's code name.
+- Every wait shows: `Button :loading` while saving; a list loaded with deferred props shows `TableSkeleton` until it arrives. Pages fade in and the top progress bar is brand blue.
+- Animate only feedback, short, and switched off by `prefers-reduced-motion`. No decorative motion.
+- Light, dark and system themes all come from tokens. Check a new color pair in both.
+- Every page: one `h1`, visible focus, 44px targets for buttons, one main action per area, destructive actions behind a confirm.
+- Toasts come from the server: `Inertia::flash('toast', ['type' => 'success', 'message' => 'Saved.'])`.
+- Use Wayfinder-generated route helpers, never a hardcoded `/path/string`.
+- Files in `resources/js/components/ui/` are shadcn-vue's; keep their style and don't reformat them by hand.
+- Design skills may critique and polish, but never change the theme tokens, fonts or layout above.

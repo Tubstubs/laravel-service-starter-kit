@@ -1,0 +1,10 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    paths:
+        - app/
+        - database/
+        - routes/
+    # max = the strictest PHPStan level. New code must pass it; fix errors instead of adding a baseline.
+    level: max
