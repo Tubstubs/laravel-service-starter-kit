@@ -261,7 +261,7 @@ app/
   Models/                                  User (username login, HasRoles), Category, AppSetting
   Providers/AppServiceProvider.php         Super Admin gate, password rules, safe defaults
   Providers/FortifyServiceProvider.php     login view + login rate limit
-  Services/                                business logic, one class per area
+  Services/                                business logic, one class per area; TableQueryService runs data tables
 config/
   fortify.php                              username login, all optional features off
 database/
@@ -271,6 +271,7 @@ database/
 resources/
   css/app.css                              Tailwind 4 theme: Geist, colors, dark mode, motion
   js/components/                           app shell (sidebar, header, user menu), skeletons
+  js/components/shared/                    PageHeader, DataTable, FormField, ConfirmDialog and other page pieces
   js/components/ui/                        shadcn-vue components (generated, keep their style)
   js/layouts/                              AppLayout, AuthLayout, settings layout
   js/pages/                                one folder per module + admin + auth + settings
@@ -338,7 +339,7 @@ the source for a fresh install, so add new module permissions there.
 
 - Geist font, flat panels, generous spacing, color only when it means something. Extra theme colors in
   `app.css`: `success`, `warning`, `info`, and `ai` (gold, for AI suggestions only).
-- Sentence case for titles and menu items.
+- Title Case for buttons, labels, menu items and column headers; sentence case for page titles, headings and toasts (see `.claude/rules/frontend.md`).
 - **Display settings** (Settings → Appearance, and the user menu): theme (system, light, dark), text size,
   contrast and motion. They are columns on `users`, so they follow the account to any device. A cookie keeps
   the last look used in the browser for the login page.
@@ -350,7 +351,8 @@ the source for a fresh install, so add new module permissions there.
 **UI patterns to reuse** (the Categories, Users and Roles pages use all of them):
 
 - `<Button :loading="processing">` shows a spinner, disables the button and tells screen readers it's busy.
-- Lists load as **deferred props** (`Inertia::defer(...)`) and show `TableSkeleton` until they arrive.
+- Lists use the shared `DataTable`: search, filters, sort and paging run on the server (`TableQueryService`), the state lives in the address, and phones get one card per row. Rows load as **deferred props** (`Inertia::defer(...)`) and show `TableSkeleton` until they arrive.
+- Shared page pieces live in `resources/js/components/shared/`: `PageHeader`, `EmptyState`, `StatusPill`, `FormField`, `ConfirmDialog` (with `useConfirm`), `DetailList`, `StatusTimeline`, `FileUpload`, `SearchableSelect`, date pickers. The list and how to use each is in `.claude/rules/frontend.md`.
 - Pages fade in and a thin progress bar shows at the top during visits. Both switch off with reduced motion.
 - One dialog for add and edit; destructive actions go behind a confirm dialog.
 
@@ -483,8 +485,8 @@ Tailwind. It is a dev-only package and never runs on the server.
 | File | What it holds |
 | --- | --- |
 | `AGENTS.md` (loaded through `CLAUDE.md`) | Boost's general Laravel guidelines |
-| `.claude/rules/` | Commit standards, workflow, front end, and `project.md` (fill it in per project) |
-| `.claude/skills/`, `.claude/agents/` | Skills and agents for Laravel, Inertia/Vue, Tailwind, Wayfinder, testing and design |
+| `.claude/rules/` | Architecture and reuse, commit standards, workflow, front end, and `project.md` (fill it in per project) |
+| `.claude/skills/`, `.claude/agents/` | Skills and agents for Laravel, Inertia/Vue, Vue, permissions, Tailwind, Wayfinder, testing and design |
 | `.mcp.json`, `boost.json` | Boost's MCP server and settings |
 
 `composer update` runs `php artisan boost:update`, so the guidelines and skills refresh with the packages.

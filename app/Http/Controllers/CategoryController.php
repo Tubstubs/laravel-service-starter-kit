@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Categories\CategoryRequest;
+use App\Http\Requests\TableRequest;
 use App\Models\Category;
+use App\Models\User;
 use App\Services\CategoryService;
+use App\Services\TableQueryService;
+use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -16,20 +19,29 @@ use Inertia\Response;
  */
 class CategoryController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(TableRequest $request, #[CurrentUser] User $user): Response
     {
-        $search = $request->string('search')->trim()->value();
+        $statusOptions = [
+            ['value' => '1', 'label' => 'Active'],
+            ['value' => '0', 'label' => 'Inactive'],
+        ];
 
-        // Deferred: the page opens at once with a skeleton, then the list loads.
-        $categories = Inertia::defer(fn () => Category::query()
-            ->when($search !== '', fn ($query) => $query->where('name', 'like', "%{$search}%"))
-            ->orderBy('name')
-            ->get(['id', 'name', 'description', 'is_active']));
+        $table = TableQueryService::for(Category::query(), $request)
+            ->search(['name', 'description'])
+            ->filters([TableQueryService::in('status', 'is_active', ['1', '0'])])
+            ->sorts(['name' => 'name'], default: 'name');
 
         return Inertia::render('categories/Index', [
-            'categories' => $categories,
-            'filters' => ['search' => $search],
-            'canManage' => $request->user()?->can('categories.manage') ?? false,
+            // Deferred: the page opens at once with a skeleton, then the list loads.
+            'rows' => Inertia::defer(fn () => $table->paginate()->through(fn (Category $category): array => [
+                'id' => $category->id,
+                'name' => $category->name,
+                'description' => $category->description,
+                'is_active' => $category->is_active,
+            ])),
+            'facets' => Inertia::defer(fn () => $table->facets()),
+            'statusOptions' => $statusOptions,
+            'canManage' => $user->can('categories.manage'),
         ]);
     }
 
