@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Enums\AuditEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Models\User;
+use App\Services\AuditLogService;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,7 +28,7 @@ class ProfileController extends Controller
     /**
      * Update the user's profile information.
      */
-    public function update(ProfileUpdateRequest $request, #[CurrentUser] User $user): RedirectResponse
+    public function update(ProfileUpdateRequest $request, #[CurrentUser] User $user, AuditLogService $audit): RedirectResponse
     {
         /** @var array<string, mixed> $validated */
         $validated = $request->validated();
@@ -34,6 +36,7 @@ class ProfileController extends Controller
         $user->fill($validated);
 
         $user->save();
+        $audit->recordSaved(AuditEvent::Updated, $user);
 
         return to_route('profile.edit');
     }

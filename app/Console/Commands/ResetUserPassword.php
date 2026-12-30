@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Services\RoleService;
 use App\Services\UserService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
@@ -24,7 +25,7 @@ class ResetUserPassword extends Command
             return self::FAILURE;
         }
 
-        if (! $user->hasRole('Super Admin')) {
+        if (! $user->hasRole(RoleService::SUPER_ADMIN)) {
             $this->error('This command only resets Super Admin accounts. Reset other users on the Users page.');
 
             return self::FAILURE;

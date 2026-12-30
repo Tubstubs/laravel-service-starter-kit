@@ -1,3 +1,5 @@
+import type { PermissionName } from './permissions';
+
 export type User = {
     id: number;
     name: string;
@@ -11,5 +13,11 @@ export type User = {
 
 export type Auth = {
     user: User;
-    can: Record<string, boolean>;
+    can: Record<PermissionName, boolean>;
+};
+
+/** The session timeout every signed-in page counts down from. */
+export type SessionTimeout = {
+    minutes: number;
+    warning_seconds: number;
 };

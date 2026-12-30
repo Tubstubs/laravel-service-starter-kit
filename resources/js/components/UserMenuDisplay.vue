@@ -14,7 +14,7 @@ const { settings, updateSettings } = useDisplaySettings();
 
 const groups = [
     { key: 'appearance', label: 'Theme', options: appearances },
-    { key: 'text_size', label: 'Text size', options: textSizes },
+    { key: 'text_size', label: 'Text Size', options: textSizes },
     { key: 'contrast', label: 'Contrast', options: contrasts },
 ] as const;
 
@@ -53,7 +53,7 @@ const save = (key: keyof DisplaySettings, value: unknown) =>
     </div>
     <DropdownMenuItem :as-child="true">
         <Link class="block w-full cursor-pointer" :href="edit()">
-            All display settings
+            All Display Settings
         </Link>
     </DropdownMenuItem>
 </template>

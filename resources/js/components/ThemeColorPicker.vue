@@ -7,14 +7,12 @@ const { themeColor, changeThemeColor } = useDisplaySettings();
 
 <template>
     <fieldset aria-describedby="theme-color-description">
-        <legend class="text-sm font-medium">Theme color</legend>
+        <legend class="text-sm font-medium">Theme Color</legend>
         <p
             id="theme-color-description"
             class="mt-0.5 text-sm text-muted-foreground"
         >
-            Used on main buttons, the logo and focus outlines. Everyone in the
-            app sees this color, and so does the login page. People who have the
-            app open see it after they reload.
+            Everyone sees this color, including on the login page.
         </p>
         <div class="mt-3 grid max-w-md grid-cols-2 gap-2 sm:grid-cols-4">
             <label

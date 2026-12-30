@@ -39,6 +39,8 @@ export default defineConfigWithVueTs(
         },
         rules: {
             'vue/multi-word-component-names': 'off',
+            // A component used in a template but never imported renders nothing, and vue-tsc does not notice.
+            'vue/no-undef-components': 'error',
             '@typescript-eslint/no-explicit-any': 'off',
             '@typescript-eslint/consistent-type-imports': [
                 'error',

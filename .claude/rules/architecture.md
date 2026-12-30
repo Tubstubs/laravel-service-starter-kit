@@ -16,6 +16,7 @@ These rules sit beside `workflow.md` and `frontend.md`. Where a Boost skill says
 - Ready-made pieces to use, not rebuild (the page pieces are listed under "Shared components" in `frontend.md`):
     - `Button :loading` for every save. `TableSkeleton` while a deferred prop loads.
     - `Heading` for a page title block, `InputError` under a field, `PasswordInput`, `SegmentedControl`, `TextLink`, `ThemeColorPicker`.
+    - `AuditLogService` for anything the audit trail should show, `SystemSettingService` for app-wide settings.
     - `flashToast` (server toasts), `useInitials`, `useCurrentUrl`, `useDisplaySettings`, `cn()` from `lib/utils`.
     - Status, role and option lists come from `app/Enums`, never a string typed again in a controller or a page.
 
@@ -44,7 +45,7 @@ These rules sit beside `workflow.md` and `frontend.md`. Where a Boost skill says
 | The same page payload shape from 2+ controllers                                          | one method that builds it (a Service method or a `JsonResource` in `app/Http/Resources`)     |
 | A fixed set of values (statuses, types, levels)                                          | a backed enum in `app/Enums` with a `label()` method                                         |
 | Behavior shared by several models                                                        | a trait in `app/Concerns`                                                                    |
-| A number that might change (a cutoff day, a grace period)                                   | `config/` or the app settings table, never a magic number in code                            |
+| A number that might change (a cutoff day, a grace period)                                   | `config/` or `SystemSettingService`, never a magic number in code                            |
 | Who may do what                                                                          | a Policy or a permission check, written once, never copied into each controller              |
 
 ## 4. Vue components

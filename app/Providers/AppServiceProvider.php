@@ -3,7 +3,10 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\RoleService;
+use App\Services\SystemSettingService;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -17,7 +20,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Settings are read on every page (theme color, session timeout): load them once per request.
+        $this->app->scoped(SystemSettingService::class);
     }
 
     /**
@@ -27,8 +31,12 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
 
-        Gate::before(function (User $user, string $ability): ?bool {
-            return $user->hasRole('Super Admin') ? true : null;
+        // The Super Admin passes every permission check. A rule about one user account (UserPolicy) still
+        // applies, so they can't deactivate themselves or the last Super Admin.
+        Gate::before(function (User $user, string $ability, array $arguments = []): ?bool {
+            $isAboutAnAccount = ($arguments[0] ?? null) instanceof User;
+
+            return ! $isAboutAnAccount && $user->hasRole(RoleService::SUPER_ADMIN) ? true : null;
         });
     }
 
@@ -38,6 +46,9 @@ class AppServiceProvider extends ServiceProvider
     protected function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);
+
+        // A page that forgets with() fails here and in the tests, not as a slow page on the real server.
+        Model::preventLazyLoading(! app()->isProduction());
 
         DB::prohibitDestructiveCommands(
             app()->isProduction(),

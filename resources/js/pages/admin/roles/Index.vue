@@ -43,32 +43,31 @@ const props = defineProps<{
     // Sent after the page opens, so the table shows a skeleton first.
     rows?: Paginated<RoleRow>;
     facets?: TableFacets;
-    // Every permission a role can be given, like "categories.view".
-    permissions: string[];
+    // Every permission a role can be given, with what it lets someone do.
+    permissions: { value: string; label: string; area: string }[];
 }>();
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Roles', href: index() }];
 
-// Group "categories.view" and "categories.manage" under "Categories".
+// Grouped by the part of the app they belong to, in the order the server lists them.
 const groups = computed(() => {
-    const map = new Map<string, string[]>();
+    const areas = [
+        ...new Set(props.permissions.map((permission) => permission.area)),
+    ];
 
-    for (const permission of props.permissions) {
-        const module = permission.split('.')[0];
-        map.set(module, [...(map.get(module) ?? []), permission]);
-    }
-
-    return [...map.entries()].map(([module, items]) => ({
-        label: (module.charAt(0).toUpperCase() + module.slice(1)).replaceAll(
-            '-',
-            ' ',
+    return areas.map((area) => ({
+        label: area,
+        items: props.permissions.filter(
+            (permission) => permission.area === area,
         ),
-        items,
     }));
 });
 
-function actionLabel(permission: string): string {
-    return permission.split('.').slice(1).join(' ');
+function permissionLabel(name: string): string {
+    return (
+        props.permissions.find((permission) => permission.value === name)
+            ?.label ?? name
+    );
 }
 
 const editing = ref<RoleRow | null>(null);
@@ -127,7 +126,8 @@ const columns = [
         (row) =>
             row.locked
                 ? 'Everything'
-                : row.permissions.join(', ') || 'Nothing yet',
+                : row.permissions.map(permissionLabel).join(' · ') ||
+                  'Nothing yet',
         {
             id: 'can_do',
             meta: { label: 'Can Do', mobile: 'main' },
@@ -199,7 +199,7 @@ async function askDelete(role: RoleRow): Promise<void> {
     <Head title="Roles" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
-        <div class="flex flex-col gap-6 p-8">
+        <div class="flex flex-col gap-6">
             <PageHeader title="Roles">
                 <template #actions>
                     <Button data-test="add-role" @click="openAdd">
@@ -244,7 +244,7 @@ async function askDelete(role: RoleRow): Promise<void> {
         </div>
 
         <Dialog v-model:open="formOpen">
-            <DialogContent>
+            <DialogContent class="max-h-[calc(100svh-2rem)] overflow-y-auto">
                 <form class="space-y-6" @submit.prevent="save">
                     <DialogHeader>
                         <DialogTitle>
@@ -274,18 +274,20 @@ async function askDelete(role: RoleRow): Promise<void> {
                         </legend>
                         <div
                             v-for="permission in group.items"
-                            :key="permission"
+                            :key="permission.value"
                             class="flex items-center gap-2"
                         >
                             <Checkbox
-                                :id="`permission-${permission}`"
+                                :id="`permission-${permission.value}`"
                                 :model-value="
-                                    form.permissions.includes(permission)
+                                    form.permissions.includes(permission.value)
                                 "
-                                @update:model-value="toggle(permission, $event)"
+                                @update:model-value="
+                                    toggle(permission.value, $event)
+                                "
                             />
-                            <Label :for="`permission-${permission}`">
-                                {{ actionLabel(permission) }}
+                            <Label :for="`permission-${permission.value}`">
+                                {{ permission.label }}
                             </Label>
                         </div>
                     </fieldset>

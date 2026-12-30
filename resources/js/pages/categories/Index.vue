@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { Pencil, Plus, Trash2 } from 'lucide-vue-next';
-import { h, ref } from 'vue';
+import { computed, h, ref } from 'vue';
 import CategoryController from '@/actions/App/Http/Controllers/CategoryController';
 import { DataTable, dataTableColumns } from '@/components/shared/data-table';
+import EntryButton from '@/components/shared/EntryButton.vue';
+import EntryDetailsSheet from '@/components/shared/EntryDetailsSheet.vue';
 import FormField from '@/components/shared/FormField.vue';
 import PageHeader from '@/components/shared/PageHeader.vue';
 import StatusPill from '@/components/shared/StatusPill.vue';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
     DialogContent,
@@ -23,16 +24,20 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
 import { useConfirm } from '@/composables/useConfirm';
+import { useEntryPanel } from '@/composables/useEntryPanel';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { Option } from '@/lib/displayOptions';
 import { index } from '@/routes/categories';
 import type { BreadcrumbItem } from '@/types';
 import type { Paginated, TableFacets } from '@/types/table';
+import type { DetailItem } from '@/types/ui';
 
 /*
  * Example module page. It shows the patterns to copy: a data table whose search, filters,
- * sort and paging run on the server, one dialog for add and edit, and a confirm before delete.
+ * sort, paging and export run on the server, a side panel for one row, one dialog for add and edit, and a confirm before delete.
  */
 
 type CategoryRow = {
@@ -52,6 +57,21 @@ defineProps<{
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Categories', href: index() }];
 
+// A row opens a read-only side panel, because a category has no page of its own.
+const {
+    open: panelOpen,
+    entry: panelEntry,
+    show: showPanel,
+} = useEntryPanel<CategoryRow>();
+
+const panelItems = computed<DetailItem[]>(() => [
+    { label: 'Description', value: panelEntry.value?.description },
+    {
+        label: 'Status',
+        value: panelEntry.value?.is_active ? 'Active' : 'Inactive',
+    },
+]);
+
 const column = dataTableColumns<CategoryRow>();
 
 const columns = [
@@ -60,7 +80,11 @@ const columns = [
         enableSorting: true,
         meta: { label: 'Category', mobile: 'title', canHide: false },
         cell: ({ row }) =>
-            h('span', { class: 'font-medium' }, row.original.name),
+            h(
+                EntryButton,
+                { onOpen: () => showPanel(row.original) },
+                () => row.original.name,
+            ),
     }),
     column.accessor((row) => row.description ?? '', {
         id: 'description',
@@ -156,6 +180,8 @@ async function askDelete(category: CategoryRow): Promise<void> {
 
             <DataTable
                 table-key="categories"
+                :export-url="(format) => CategoryController.export.url(format)"
+                :row-open="showPanel"
                 caption="Categories"
                 :columns="columns"
                 :rows="rows"
@@ -190,6 +216,16 @@ async function askDelete(category: CategoryRow): Promise<void> {
             </DataTable>
         </div>
 
+        <EntryDetailsSheet
+            v-if="panelEntry"
+            v-model:open="panelOpen"
+            :title="panelEntry.name"
+            :items="panelItems"
+            :can-edit="canManage"
+            edit-label="Edit Category"
+            @edit="openEdit(panelEntry)"
+        />
+
         <Dialog v-model:open="formOpen">
             <DialogContent>
                 <form class="space-y-6" @submit.prevent="save">
@@ -219,14 +255,15 @@ async function askDelete(category: CategoryRow): Promise<void> {
                         :error="form.errors.description"
                         v-slot="{ field }"
                     >
-                        <Input v-bind="field" v-model="form.description" />
+                        <Textarea
+                            v-bind="field"
+                            v-model="form.description"
+                            rows="3"
+                        />
                     </FormField>
 
                     <div class="flex items-center gap-2">
-                        <Checkbox
-                            id="category_active"
-                            v-model="form.is_active"
-                        />
+                        <Switch id="category_active" v-model="form.is_active" />
                         <Label for="category_active">Active</Label>
                     </div>
 

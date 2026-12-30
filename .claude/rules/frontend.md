@@ -16,7 +16,7 @@
 - Every wait shows: `Button :loading` while saving; a list loaded with deferred props shows `TableSkeleton` until it arrives. Pages fade in and the top progress bar is brand blue.
 - Animate only feedback, short, and switched off by `prefers-reduced-motion`. No decorative motion.
 - Light, dark and system themes all come from tokens. Check a new color pair in both.
-- Page width is set once, by the layout, never by a page's own `max-w-*`: `<AppLayout width="narrow">` (about `max-w-4xl`) for forms and settings, the default `wide` (`max-w-7xl`) for tables, lists, dashboards and detail pages. Both are centred; the top bar stays full width.
+- Page width is set once, by the layout, never by a page's own `max-w-*`: `<AppLayout width="narrow">` (about `max-w-4xl`) for forms and settings, the default `wide` (`max-w-7xl`) for tables, lists, dashboards and detail pages. Both are centred; the top bar stays full width. Settings pages (the groups in `NavGroup` and My Settings) sit in one frame in `AppSidebarLayout`: always `wide`, with the padding, the tab row and the gap to the content set there. A page inside it sets no outer width or padding; a narrow form limits only its own `max-w-4xl`, aligned left.
 - Every page: one `h1`, visible focus, 44px targets for buttons, one main action per area, destructive actions behind a confirm.
 - Toasts come from the server: `Inertia::flash('toast', ['type' => 'success', 'message' => 'Saved.'])`.
 - Use Wayfinder-generated route helpers, never a hardcoded `/path/string`.
@@ -37,6 +37,10 @@ Reuse these before building a page piece; extend one with a prop instead of copy
 - `SearchableSelect`: a dropdown you can type into; one value, or `multiple`. Options are `{ value, label }`.
 - `DatePicker` and `DateRangePicker`: ISO strings in and out (`2026-12-17`, `{ start, end }`); the range has "This month" and "Last month". Date helpers are in `lib/dates.ts`.
 - `DataTable` (`components/shared/data-table`): every list. The controller runs `TableQueryService` on a query already limited to what the user may see, and sends `rows` (deferred, paginated) and `facets`. Columns come from `dataTableColumns<Row>()`; the column id is the sort and filter name; `meta` gives `label`, `filter` (`faceted` or `dateRange`), `mobile` and `canHide`. On phones every row is the same card, in fixed lines: `mobile: 'title'` is the strong first line (its cell's later lines are left out), `'status'` the pill beside it, `'main'` a line of normal text (two lines at most), `'detail'` an item in the one muted line (joined by middle dots, two lines at most), `'hidden'` left out; empty values are skipped. `mobileText` gives the card its own words ("12 items"; null skips it; on a `title` column it is the main line; on a `status` column it is the pill, with `mobileTone`). Set it on every list, never a page's own card. State lives only in the address (`?search=&filter[status]=a,b&filter[date]=2026-12-01..2026-12-15&sort=-date&page=2&per_page=25`). Row menus go in `#row-actions`, bulk actions in `#bulk-actions` (they get the exact ids; destructive ones use `useConfirm`).
+    - `:export-url` adds the Export button; `:row-open` makes a row open a side panel.
+- `EntryButton`, `EntryDetailsSheet` and `useEntryPanel()`: a read-only side panel for a row with no page of its own (`pages/categories/Index.vue`).
+- `PillTabs`: tabs that are links to pages. `FormSection`: a titled part of a long form.
+- `useUnsavedChanges()`: warns before someone leaves a form with changes.
 - `DetailList`: a record's label and value pairs as a `<dl>`; an empty value says "Not set".
 - `StatusTimeline`: a record's status steps as an ordered list: status pill, time, who, note.
 - `FileUpload`: drag and drop or a button, `accept` and `maxSizeMb` checked before sending, progress from Inertia's `form.progress`. The server must still check type and size and store on the private disk.

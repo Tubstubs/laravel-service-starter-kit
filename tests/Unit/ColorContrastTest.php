@@ -75,3 +75,31 @@ test('text is readable in every theme color, light or dark, standard or high con
         expect($ratio)->toBeGreaterThanOrEqual($minimum, sprintf('%s on %s is %.2f:1', $text, $background, $ratio));
     }
 })->with(array_column(ThemeColor::cases(), 'value'))->with(['light' => false, 'dark' => true])->with(['standard' => false, 'high' => true]);
+
+test('form fields stand out from what they sit on and keep readable text, in every mode', function (bool $dark, bool $high) {
+    $tokens = colorTokens('blue', $dark, $high);
+    $text = $high ? 7.0 : 4.5;
+
+    // Light: white on the page and on every panel. Dark: the panel color on the page, a lighter gray inside panels.
+    $fields = $dark ? ['field' => 'background', 'field-panel' => 'card'] : ['field' => 'card'];
+
+    foreach ($fields as $field => $behind) {
+        foreach (['foreground', 'muted-foreground'] as $color) {
+            $ratio = contrastRatio($tokens[$color], $tokens[$field]);
+            expect($ratio)->toBeGreaterThanOrEqual($text, sprintf('%s on %s is %.2f:1', $color, $field, $ratio));
+        }
+
+        // The visible outline, against the field and against what is behind it (WCAG 1.4.11).
+        foreach ([$field, $behind, 'background'] as $surface) {
+            $outline = contrastRatio($tokens['input'], $tokens[$surface]);
+            expect($outline)->toBeGreaterThanOrEqual(3.0, sprintf('input border on %s is %.2f:1', $surface, $outline));
+        }
+    }
+
+    expect($tokens['field'])->toBe($dark ? '#1c1c1e' : '#ffffff');
+
+    if ($dark) {
+        expect($tokens['field'])->not->toBe($tokens['background']);
+        expect($tokens['field-panel'])->not->toBe($tokens['card']);
+    }
+})->with(['light' => false, 'dark' => true])->with(['standard' => false, 'high' => true]);

@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use App\Services\LoginService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -27,6 +29,7 @@ class FortifyServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureViews();
+        $this->configureAuthentication();
         $this->configureRateLimiting();
     }
 
@@ -40,6 +43,24 @@ class FortifyServiceProvider extends ServiceProvider
         ]));
 
         Fortify::confirmPasswordView(fn (): Response => Inertia::render('auth/ConfirmPassword'));
+    }
+
+    /**
+     * Check the password and lock the account after too many wrong ones in a row.
+     * There is no "Remember me": a remember cookie would sign someone back in after the idle
+     * timeout, so a posted "remember" is dropped before Fortify reads it.
+     */
+    private function configureAuthentication(): void
+    {
+        Fortify::authenticateUsing(function (Request $request): User {
+            $request->request->remove('remember');
+
+            $logins = $this->app->make(LoginService::class);
+            $user = $logins->attempt($request) ?? throw $logins->failedException();
+            $logins->recordLogin($user, $request);
+
+            return $user;
+        });
     }
 
     /**

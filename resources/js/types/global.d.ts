@@ -1,4 +1,5 @@
-import type { Auth } from '@/types/auth';
+import type { Auth, SessionTimeout } from '@/types/auth';
+import type { SidebarPage } from '@/types/navigation';
 import type { DisplaySettings, ThemeColor } from '@/types/ui';
 
 // Extend ImportMeta interface for Vite...
@@ -21,7 +22,9 @@ declare module '@inertiajs/core' {
             auth: Auth;
             display: DisplaySettings;
             themeColor: ThemeColor;
+            nav: SidebarPage[];
             sidebarOpen: boolean;
+            sessionTimeout: SessionTimeout | null;
             [key: string]: unknown;
         };
     }

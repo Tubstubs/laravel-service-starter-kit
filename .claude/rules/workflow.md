@@ -13,7 +13,11 @@
     - No raw SQL (`DB::raw()`, `DB::select()`, `whereRaw()`, `selectRaw()`…) outside `app/Reports`. Use Eloquent. No repository layer over Eloquent.
     - Eager-load every relationship a page or loop uses (`with()`). Lazy loading throws outside production. List-page tests create at least 3 rows.
 
-    - Access: check permissions, never role names. `can('categories.view')`, never `hasRole('Staff')`. Permission names are `<module>.<action>` in kebab-case. A new page gets a test: an allowed role gets 200, another role gets 403.
+    - Access: check permissions, never role names. `can('categories.view')`, never `hasRole('Staff')`. Permission names are `<module>.<action>` in kebab-case and live in one file, `app/Enums/Permission.php` (its front-end copy is `types/permissions.ts`). A new page gets a test: an allowed role gets 200, another role gets 403.
+
+    - Menu pages come from `app/Enums/NavPage.php`, never typed into a Vue component.
+    - Audit trail: a model people edit uses the `LogsChanges` trait and has a case in `AuditModule`. A change to a relationship (a role, a permission) or an event (an export) is recorded through `AuditLogService`. Never log passwords or secrets.
+    - Exports: a list's Excel and PDF files go through `ListExportService`, use the same query and filters as the page, and need `lists.export` plus the page's own permission.
 
     - Files: every upload goes on the private `local` disk and out through a route that checks login or the policy. The `public` disk means anyone with the address, signed in or not, so it is only for poster-safe files (the site's own logos). Never put there: employee photos, IDs, signatures, incident report attachments, HR request attachments, files named after people or ids, exports. Path columns are `$hidden`; pages get a `{thing}_url` that points at the route. Private `response()->file()` calls chain `->setPrivate()`.
 

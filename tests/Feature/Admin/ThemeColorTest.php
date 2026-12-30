@@ -1,7 +1,7 @@
 <?php
 
 use App\Models\User;
-use App\Services\AppSettingService;
+use App\Services\SystemSettingService;
 use Database\Seeders\RolesAndPermissionsSeeder;
 
 beforeEach(function () {
@@ -35,7 +35,7 @@ test('other roles cannot change the theme color', function (string $role) {
         ->put('/admin/theme-color', ['theme_color' => 'teal'])
         ->assertForbidden();
 
-    expect(app(AppSettingService::class)->themeColor()->value)->toBe('blue');
+    expect(app(SystemSettingService::class)->themeColor()->value)->toBe('blue');
 })->with(['Staff']);
 
 test('guests cannot change the theme color', function () {
