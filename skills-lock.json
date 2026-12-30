@@ -19,6 +19,12 @@
             "skillPath": ".agents/skills/impeccable/SKILL.md",
             "computedHash": "08c1403e2daff28509af4ca7fc5915cb748b1a6b72181b6142ba35fb2c258d89"
         },
+        "vue-best-practices": {
+            "source": "vuejs-ai/skills",
+            "sourceType": "github",
+            "skillPath": "skills/vue-best-practices/SKILL.md",
+            "computedHash": "2b4ee45c8b9d77d99896c510ca1c0ecb56914b7bdda84dcbd872f3941d3b9f54"
+        },
         "web-design-guidelines": {
             "source": "vercel-labs/agent-skills",
             "sourceType": "github",
