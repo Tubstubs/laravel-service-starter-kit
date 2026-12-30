@@ -409,7 +409,7 @@ Adding a shadcn-vue component: `npx shadcn-vue@latest add <name>`. Then check th
 | `composer run dev` | Server, queue, log viewer and Vite in one terminal |
 | `npm run dev` | Vite only (hot reload) |
 | `npm run build` | Production assets + Wayfinder route files |
-| `php artisan wayfinder:generate --with-form` | Regenerate route helpers after changing routes (Vite does this while running) |
+| `php artisan wayfinder:generate --with-form --skip-database` | Regenerate route helpers after changing routes (Vite does this while running) |
 | `php artisan migrate:fresh --seed` | Rebuild the database with seed data |
 | `php artisan app:create-super-admin` | Create a Super Admin account (first account on a real server) |
 | `php artisan app:reset-password <username>` | Super Admin accounts only: set a new password when locked out |
