@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
-import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import { Button } from '@/components/ui/button';
@@ -21,18 +20,10 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
-        <Head title="Security settings" />
+        <Head title="Password settings" />
 
-        <h1 class="sr-only">Security settings</h1>
-
-        <SettingsLayout>
-            <div class="space-y-6">
-                <Heading
-                    variant="small"
-                    title="Update password"
-                    description="Ensure your account is using a long, random password to stay secure"
-                />
-
+        <SettingsLayout title="Update password">
+            <div class="space-y-4">
                 <Form
                     v-bind="SecurityController.update.form()"
                     :options="{
@@ -44,11 +35,11 @@ const breadcrumbs: BreadcrumbItem[] = [
                         'password_confirmation',
                         'current_password',
                     ]"
-                    class="space-y-6"
+                    class="space-y-4"
                     v-slot="{ errors, processing, recentlySuccessful }"
                 >
                     <div class="grid gap-2">
-                        <Label for="current_password">Current password</Label>
+                        <Label for="current_password">Current Password</Label>
                         <PasswordInput
                             id="current_password"
                             name="current_password"
@@ -60,7 +51,7 @@ const breadcrumbs: BreadcrumbItem[] = [
                     </div>
 
                     <div class="grid gap-2">
-                        <Label for="password">New password</Label>
+                        <Label for="password">New Password</Label>
                         <PasswordInput
                             id="password"
                             name="password"
@@ -73,7 +64,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 
                     <div class="grid gap-2">
                         <Label for="password_confirmation"
-                            >Confirm password</Label
+                            >Confirm Password</Label
                         >
                         <PasswordInput
                             id="password_confirmation"
@@ -90,7 +81,7 @@ const breadcrumbs: BreadcrumbItem[] = [
                             :loading="processing"
                             data-test="update-password-button"
                         >
-                            Save password
+                            Save Password
                         </Button>
 
                         <Transition
@@ -101,7 +92,7 @@ const breadcrumbs: BreadcrumbItem[] = [
                         >
                             <p
                                 v-show="recentlySuccessful"
-                                class="text-sm text-neutral-600"
+                                class="text-sm text-muted-foreground"
                             >
                                 Saved.
                             </p>

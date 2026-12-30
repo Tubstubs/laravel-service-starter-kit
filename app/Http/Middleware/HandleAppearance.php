@@ -3,8 +3,8 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
-use App\Services\AppSettingService;
 use App\Services\DisplaySettingService;
+use App\Services\SystemSettingService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
@@ -15,7 +15,7 @@ class HandleAppearance
 {
     public function __construct(
         private DisplaySettingService $displaySettings,
-        private AppSettingService $appSettings,
+        private SystemSettingService $settings,
     ) {}
 
     /**
@@ -30,7 +30,7 @@ class HandleAppearance
         if (! $request->header('X-Inertia')) {
             View::share([
                 'display' => $this->displaySettings->for($request),
-                'themeColor' => $this->appSettings->themeColor()->value,
+                'themeColor' => $this->settings->themeColor()->value,
             ]);
         }
 

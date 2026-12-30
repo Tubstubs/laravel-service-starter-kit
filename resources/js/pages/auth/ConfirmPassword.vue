@@ -41,7 +41,7 @@ import { store } from '@/routes/password/confirm';
                         :loading="processing"
                         data-test="confirm-password-button"
                     >
-                        Confirm password
+                        Confirm Password
                     </Button>
                 </div>
             </div>

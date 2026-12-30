@@ -12,7 +12,7 @@ import { useFileDownload } from '@/composables/useFileDownload';
 import { fieldTrigger } from '@/lib/field';
 import type { ExportUrl } from '@/types/table';
 
-// Exports every row the list matches now, not only this page (CORE-30). The server reads the same
+// Exports every row the list matches now, not only this page. The server reads the same
 // search, filters and sort from the address as the list does.
 const props = defineProps<{ url: ExportUrl }>();
 

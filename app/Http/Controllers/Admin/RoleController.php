@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\RoleRequest;
 use App\Http\Requests\TableRequest;
@@ -28,12 +29,16 @@ class RoleController extends Controller
             'rows' => Inertia::defer(fn () => $table->paginate()->through(fn (Role $role): array => [
                 'id' => $role->id,
                 'name' => $role->name,
-                'permissions' => $role->permissions->pluck('name')->sort()->values()->all(),
+                'permissions' => $roles->permissionNames($role),
                 'users_count' => $role->getAttribute('users_count'),
                 'locked' => $roles->isSuperAdmin($role),
             ])),
             'facets' => Inertia::defer(fn () => $table->facets()),
-            'permissions' => $roles->assignablePermissions(),
+            'permissions' => array_map(fn (Permission $permission): array => [
+                'value' => $permission->value,
+                'label' => $permission->label(),
+                'area' => $permission->area(),
+            ], Permission::assignable()),
         ]);
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Enums\Permission;
 use App\Services\RoleService;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -18,7 +19,7 @@ class RoleRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()?->can('roles.manage') ?? false;
+        return $this->user()?->can(Permission::RolesManage) ?? false;
     }
 
     /**
@@ -35,7 +36,7 @@ class RoleRequest extends FormRequest
                 Rule::unique(Role::class, 'name')->ignore($role instanceof Role ? $role->id : null),
             ],
             'permissions' => ['present', 'array'],
-            'permissions.*' => ['string', Rule::in(app(RoleService::class)->assignablePermissions())],
+            'permissions.*' => ['string', Rule::enum(Permission::class)->only(Permission::assignable())],
         ];
     }
 
@@ -46,7 +47,7 @@ class RoleRequest extends FormRequest
     {
         return [
             'name.not_in' => 'That name is kept for the Super Admin.',
-            'permissions.*.in' => 'One of the ticked permissions does not exist.',
+            'permissions.*' => 'One of the ticked permissions does not exist.',
         ];
     }
 

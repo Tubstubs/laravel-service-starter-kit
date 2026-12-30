@@ -5,7 +5,8 @@ import type { Option } from '@/lib/displayOptions';
 // Pick one of a few choices. Real radio buttons, so arrow keys and screen readers just work.
 defineProps<{
     label: string;
-    description: string;
+    /** One short line, only when the choices need explaining. */
+    description?: string;
     options: Option<T>[];
     modelValue: T;
 }>();
@@ -16,9 +17,10 @@ const id = useId();
 </script>
 
 <template>
-    <fieldset :aria-describedby="`${id}-description`">
+    <fieldset :aria-describedby="description ? `${id}-description` : undefined">
         <legend class="text-sm font-medium">{{ label }}</legend>
         <p
+            v-if="description"
             :id="`${id}-description`"
             class="mt-0.5 text-sm text-muted-foreground"
         >

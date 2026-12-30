@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Categories;
 
+use App\Enums\Permission;
 use App\Models\Category;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -14,7 +15,7 @@ class CategoryRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('categories.manage') ?? false;
+        return $this->user()?->can(Permission::CategoriesManage) ?? false;
     }
 
     /**

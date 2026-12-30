@@ -2,8 +2,11 @@
 
 namespace App\Http\Middleware;
 
-use App\Services\AppSettingService;
+use App\Enums\Permission;
 use App\Services\DisplaySettingService;
+use App\Services\NavigationService;
+use App\Services\SessionService;
+use App\Services\SystemSettingService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -44,18 +47,16 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => $user,
-                'can' => $user === null ? [] : collect([
-                    'categories.view',
-                    'categories.manage',
-                    'users.manage',
-                    'roles.manage',
-                    'app-settings.manage',
-                ])->mapWithKeys(fn (string $permission): array => [
-                    $permission => $user->can($permission),
+                'can' => $user === null ? [] : collect(Permission::cases())->mapWithKeys(fn (Permission $permission): array => [
+                    $permission->value => $user->can($permission),
                 ])->all(),
             ],
+            // The sidebar's pages: only the ones this user may open.
+            'nav' => fn () => $user === null ? [] : app(NavigationService::class)->sidebarFor($user),
             'display' => fn () => app(DisplaySettingService::class)->for($request),
-            'themeColor' => fn () => app(AppSettingService::class)->themeColor()->value,
+            'themeColor' => fn () => app(SystemSettingService::class)->themeColor()->value,
+            // The countdown to signing out someone who stopped using the app.
+            'sessionTimeout' => fn () => $user === null ? null : app(SessionService::class)->timeoutForPage(),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

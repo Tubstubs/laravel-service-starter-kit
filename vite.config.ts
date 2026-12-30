@@ -22,6 +22,8 @@ export default defineConfig({
         }),
         wayfinder({
             formVariants: true,
+            // Without this, id types depend on whether the machine has a migrated database.
+            skipDatabase: true,
         }),
     ],
 });

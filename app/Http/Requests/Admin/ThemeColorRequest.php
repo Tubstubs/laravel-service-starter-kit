@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Enums\Permission;
 use App\Enums\ThemeColor;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -14,7 +15,7 @@ class ThemeColorRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()?->can('app-settings.manage') ?? false;
+        return $this->user()?->can(Permission::AppSettingsManage) ?? false;
     }
 
     /**

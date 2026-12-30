@@ -5,9 +5,8 @@ defineProps<{
 </script>
 
 <template>
-    <div v-show="message">
-        <p class="text-sm text-red-600 dark:text-red-500">
-            {{ message }}
-        </p>
-    </div>
+    <!-- Takes room only when there is a message; the form grows by one line. -->
+    <p v-if="message" class="text-sm text-destructive">
+        {{ message }}
+    </p>
 </template>

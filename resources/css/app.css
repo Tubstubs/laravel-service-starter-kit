@@ -43,6 +43,7 @@
 
     --color-border: var(--border);
     --color-input: var(--input);
+    --color-field: var(--field);
     --color-ring: var(--ring);
 
     --color-chart-1: var(--chart-1);
@@ -88,6 +89,55 @@
     }
 }
 
+@layer base {
+    /*
+      Switches and checkboxes keep their look but get a 24px-or-larger click and touch area
+      (WCAG 2.2 target size, 2.5.8): an invisible 4px ring around the control.
+    */
+    [data-slot='switch'],
+    [data-slot='checkbox'] {
+        position: relative;
+    }
+
+    [data-slot='switch']::after,
+    [data-slot='checkbox']::after {
+        content: '';
+        position: absolute;
+        inset: -4px;
+    }
+}
+
+@layer base {
+    /* The page keeps the scrollbar's space, so content never jumps sideways when it appears. */
+    html {
+        scrollbar-gutter: stable;
+    }
+}
+
+@layer base {
+    /*
+      Light fields are white everywhere. In dark mode a field is the panel color on the page, so
+      inside a panel (cards, dialogs, sheets, menus, lists) it steps up to a lighter gray.
+    */
+    .dark .bg-card,
+    .dark [data-slot='dialog-content'],
+    .dark [data-slot='sheet-content'],
+    .dark [data-slot='popover-content'],
+    .dark [data-slot='dropdown-menu-content'],
+    .dark [data-slot='select-content'],
+    .dark [data-slot='combobox-list'] {
+        --field: var(--field-panel);
+    }
+
+    /* Browser autofill keeps the field's own color instead of its yellow or blue. */
+    input:-webkit-autofill,
+    textarea:-webkit-autofill {
+        -webkit-box-shadow: 0 0 0 1000px var(--field) inset;
+        -webkit-text-fill-color: var(--foreground);
+        caret-color: var(--foreground);
+    }
+}
+
 @layer utilities {
     body,
     html {
@@ -104,7 +154,7 @@
     --card-foreground: #1d1d1f;
     --popover: #ffffff;
     --popover-foreground: #1d1d1f;
-    --primary: #2e3be6;
+    --primary: #1250c4;
     --primary-foreground: #ffffff;
     --secondary: #ececf0;
     --secondary-foreground: #1d1d1f;
@@ -115,9 +165,11 @@
     --destructive: #c9261c;
     --destructive-foreground: #ffffff;
     --border: #e3e3e8;
-    --input: #8e8e93;
+    --input: #85858a;
+    /* A form control's fill. White in light mode, whatever it sits on. */
+    --field: #ffffff;
     --ring: var(--primary);
-    --chart-1: #2e3be6;
+    --chart-1: #1250c4;
     --chart-2: #0f8a8a;
     --chart-3: #a8406f;
     --chart-4: #c7c7cc;
@@ -138,7 +190,7 @@
     --success-soft: #e6f6ec;
     --warning: #a05a00;
     --warning-soft: #fff2e0;
-    --info-soft: #eef0ff;
+    --info-soft: #eaf1fe;
     --ai: #f5b800;
     --ai-foreground: #1d1d1f;
     --ai-soft: #fff7df;
@@ -151,7 +203,7 @@
     --card-foreground: #f5f5f7;
     --popover: #1c1c1e;
     --popover-foreground: #f5f5f7;
-    --primary: #7c87ff;
+    --primary: #78a6ff;
     --primary-foreground: #000000;
     --secondary: #2c2c2e;
     --secondary-foreground: #f5f5f7;
@@ -163,7 +215,9 @@
     --destructive-foreground: #000000;
     --border: #38383a;
     --input: #7c7c80;
-    --chart-1: #7c87ff;
+    --field: #1c1c1e;
+    --field-panel: #2c2c2e;
+    --chart-1: #78a6ff;
     --chart-2: #3fd0cb;
     --chart-3: #f08cbc;
     --chart-4: #48484a;
@@ -179,7 +233,7 @@
     --success-soft: #0f2a19;
     --warning: #ffad3b;
     --warning-soft: #2e1f08;
-    --info-soft: #1c2050;
+    --info-soft: #14284d;
     --ai: #f5b800;
     --ai-foreground: #1d1d1f;
     --ai-soft: #2a2410;
@@ -193,7 +247,7 @@
   tests/Unit/ColorContrastTest.php checks that each one is readable.
 */
 [data-theme-color='blue'] {
-    --primary: #2e3be6;
+    --primary: #1250c4;
 }
 
 [data-theme-color='teal'] {
@@ -226,7 +280,7 @@
 
 .dark[data-theme-color='blue'],
 .dark [data-theme-color='blue'] {
-    --primary: #7c87ff;
+    --primary: #78a6ff;
 }
 
 .dark[data-theme-color='teal'],
@@ -315,7 +369,29 @@ html[data-text-size='larger'] {
 
 .dark.high-contrast[data-theme-color='blue'],
 .dark.high-contrast [data-theme-color='blue'] {
-    --primary: #aab1ff;
+    --primary: #a8cbff;
+}
+
+/* A loading skeleton shows only after 200 ms, and never pulses for people who ask for less motion. */
+.skeleton-delay {
+    opacity: 0;
+    animation: skeleton-show 0s linear 200ms forwards;
+}
+
+@keyframes skeleton-show {
+    to {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-slot='skeleton'] {
+        animation: none;
+    }
+}
+
+.reduce-motion [data-slot='skeleton'] {
+    animation: none !important;
 }
 
 @layer base {
@@ -367,6 +443,20 @@ html[data-text-size='larger'] {
 
 @utility animate-page-in {
     animation: page-in 180ms ease-out both;
+}
+
+/*
+  A row or cell in a color saved in the database (lib/tint.ts). Light mode shows the exact
+  color; dark mode mixes a little of it into the card, so light text stays readable. Quiet
+  text turns to the full text color, because gray is too faint on the darker tints.
+*/
+.tinted {
+    --muted-foreground: var(--foreground);
+    background-color: var(--tint);
+}
+
+.dark .tinted {
+    background-color: color-mix(in srgb, var(--tint) 25%, var(--card));
 }
 
 #nprogress .bar {

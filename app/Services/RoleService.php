@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\AuditEvent;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Permission;
@@ -12,28 +13,22 @@ class RoleService
 {
     public const SUPER_ADMIN = 'Super Admin';
 
-    /**
-     * Never ticked on a role: only the Super Admin has them, through Gate::before.
-     * Keeps the keys to accounts, roles and app settings with one person.
-     */
-    public const SUPER_ADMIN_ONLY_PERMISSIONS = [
-        'users.manage',
-        'roles.manage',
-        'app-settings.manage',
-    ];
+    public function __construct(
+        private AuditLogService $audit,
+        private PermissionRegistrar $registrar,
+    ) {}
 
     /**
-     * The permissions the Roles page lets you tick, sorted by name.
+     * Every role, for the role dropdown and filter on the Users page.
      *
-     * @return list<string>
+     * @return list<array{value: string, label: string}>
      */
-    public function assignablePermissions(): array
+    public function options(): array
     {
-        return array_values(Permission::query()
-            ->whereNotIn('name', self::SUPER_ADMIN_ONLY_PERMISSIONS)
+        return array_values(Role::query()
             ->orderBy('name')
-            ->pluck('name')
-            ->map(fn (mixed $name): string => is_string($name) ? $name : '')
+            ->get(['id', 'name'])
+            ->map(fn (Role $role): array => ['value' => $role->name, 'label' => $role->name])
             ->all());
     }
 
@@ -47,6 +42,7 @@ class RoleService
             $role = Role::create(['name' => $name, 'guard_name' => 'web']);
             $role->syncPermissions($permissions);
             $this->forgetCache();
+            $this->audit->recordNow(AuditEvent::Created, $role, newValues: $this->forAudit($name, $permissions));
 
             return $role;
         });
@@ -59,10 +55,19 @@ class RoleService
     {
         $this->ensureNotSuperAdmin($role);
 
-        return DB::transaction(function () use ($role, $name, $permissions): Role {
+        $old = $this->forAudit($role->name, $this->permissionNames($role));
+        $new = $this->forAudit($name, $permissions);
+
+        return DB::transaction(function () use ($role, $name, $permissions, $old, $new): Role {
             $role->update(['name' => $name]);
             $role->syncPermissions($permissions);
             $this->forgetCache();
+
+            $changed = array_filter($new, fn (mixed $value, string $field): bool => $value !== $old[$field], ARRAY_FILTER_USE_BOTH);
+
+            if ($changed !== []) {
+                $this->audit->recordNow(AuditEvent::Updated, $role, array_intersect_key($old, $changed), $changed);
+            }
 
             return $role;
         });
@@ -81,13 +86,41 @@ class RoleService
             ]);
         }
 
-        $role->delete();
+        DB::transaction(function () use ($role): void {
+            $this->audit->recordNow(AuditEvent::Deleted, $role, oldValues: $this->forAudit($role->name, $this->permissionNames($role)));
+            $role->delete();
+        });
+
         $this->forgetCache();
     }
 
     public function isSuperAdmin(Role $role): bool
     {
         return $role->name === self::SUPER_ADMIN;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function permissionNames(Role $role): array
+    {
+        return array_values($role->permissions
+            ->map(fn (Permission $permission): string => $permission->name)
+            ->sort()
+            ->all());
+    }
+
+    /**
+     * A role as the audit trail keeps it, with its permissions in one fixed order.
+     *
+     * @param  list<string>  $permissions
+     * @return array{name: string, permissions: list<string>}
+     */
+    private function forAudit(string $name, array $permissions): array
+    {
+        sort($permissions);
+
+        return ['name' => $name, 'permissions' => $permissions];
     }
 
     private function ensureNotSuperAdmin(Role $role): void
@@ -97,6 +130,6 @@ class RoleService
 
     private function forgetCache(): void
     {
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $this->registrar->forgetCachedPermissions();
     }
 }
