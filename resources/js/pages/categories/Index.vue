@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { Deferred, Head, router, useForm } from '@inertiajs/vue3';
-import { Pencil, Plus, Search, Trash2 } from 'lucide-vue-next';
-import { ref } from 'vue';
+import { Head, router, useForm } from '@inertiajs/vue3';
+import { Pencil, Plus, Trash2 } from 'lucide-vue-next';
+import { h, ref } from 'vue';
 import CategoryController from '@/actions/App/Http/Controllers/CategoryController';
-import InputError from '@/components/InputError.vue';
-import TableSkeleton from '@/components/skeletons/TableSkeleton.vue';
-import { Badge } from '@/components/ui/badge';
+import { DataTable, dataTableColumns } from '@/components/shared/data-table';
+import FormField from '@/components/shared/FormField.vue';
+import PageHeader from '@/components/shared/PageHeader.vue';
+import StatusPill from '@/components/shared/StatusPill.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -16,23 +17,22 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import {
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { useConfirm } from '@/composables/useConfirm';
 import AppLayout from '@/layouts/AppLayout.vue';
+import type { Option } from '@/lib/displayOptions';
 import { index } from '@/routes/categories';
 import type { BreadcrumbItem } from '@/types';
+import type { Paginated, TableFacets } from '@/types/table';
 
 /*
- * Example module page. It shows the patterns to copy: a deferred list with a
- * skeleton, a search box, one dialog for add and edit, and a confirm before delete.
+ * Example module page. It shows the patterns to copy: a data table whose search, filters,
+ * sort and paging run on the server, one dialog for add and edit, and a confirm before delete.
  */
 
 type CategoryRow = {
@@ -42,24 +42,50 @@ type CategoryRow = {
     is_active: boolean;
 };
 
-const props = defineProps<{
+defineProps<{
     // Sent after the page opens, so the table shows a skeleton first.
-    categories?: CategoryRow[];
-    filters: { search: string };
+    rows?: Paginated<CategoryRow>;
+    facets?: TableFacets;
+    statusOptions: Option<string>[];
     canManage: boolean;
 }>();
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Categories', href: index() }];
 
-const search = ref(props.filters.search);
+const column = dataTableColumns<CategoryRow>();
 
-function runSearch(): void {
-    router.get(
-        index({ query: { search: search.value || undefined } }),
-        {},
-        { preserveState: true, replace: true, only: ['categories', 'filters'] },
-    );
-}
+const columns = [
+    column.accessor('name', {
+        id: 'name',
+        enableSorting: true,
+        meta: { label: 'Category', mobile: 'title', canHide: false },
+        cell: ({ row }) =>
+            h('span', { class: 'font-medium' }, row.original.name),
+    }),
+    column.accessor((row) => row.description ?? '', {
+        id: 'description',
+        meta: { label: 'Description', mobile: 'main' },
+        cell: ({ getValue }) =>
+            getValue()
+                ? h('span', String(getValue()))
+                : h('span', { class: 'text-muted-foreground' }, 'Not set'),
+    }),
+    // Values match statusOptions: 1 is active, 0 is inactive.
+    column.accessor((row) => (row.is_active ? '1' : '0'), {
+        id: 'status',
+        meta: {
+            label: 'Status',
+            mobile: 'status',
+            filter: 'faceted',
+            mobileText: (row: CategoryRow) =>
+                row.is_active ? null : 'Inactive',
+        },
+        cell: ({ row }) =>
+            row.original.is_active
+                ? h('span', { class: 'text-muted-foreground' }, 'Active')
+                : h(StatusPill, { label: 'Inactive', tone: 'neutral' }),
+    }),
+];
 
 // Add and edit share one dialog: `editing` is null when adding.
 const editing = ref<CategoryRow | null>(null);
@@ -95,26 +121,22 @@ function save(): void {
     });
 }
 
-const deleting = ref<CategoryRow | null>(null);
-const deleteOpen = ref(false);
-const deleteProcessing = ref(false);
+const { confirm } = useConfirm();
 
-function askDelete(category: CategoryRow): void {
-    deleting.value = category;
-    deleteOpen.value = true;
-}
-
-function confirmDelete(): void {
-    if (!deleting.value) {
-        return;
-    }
-
-    router.visit(CategoryController.destroy(deleting.value.id), {
-        preserveScroll: true,
-        onStart: () => (deleteProcessing.value = true),
-        onFinish: () => (deleteProcessing.value = false),
-        onSuccess: () => (deleteOpen.value = false),
+async function askDelete(category: CategoryRow): Promise<void> {
+    const confirmed = await confirm({
+        title: `Delete ${category.name}?`,
+        description:
+            "This can't be undone. Mark it inactive instead if you may need it again.",
+        confirmLabel: 'Delete Category',
+        destructive: true,
     });
+
+    if (confirmed) {
+        router.visit(CategoryController.destroy(category.id), {
+            preserveScroll: true,
+        });
+    }
 }
 </script>
 
@@ -123,125 +145,49 @@ function confirmDelete(): void {
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="flex flex-col gap-6 p-8">
-            <div class="flex flex-wrap items-end justify-between gap-4">
-                <div class="flex flex-col gap-2">
-                    <h1 class="text-3xl font-bold tracking-tight">
-                        Categories
-                    </h1>
-                    <p class="text-muted-foreground">
-                        An example module. Copy its pattern for your own pages,
-                        or delete it.
-                    </p>
-                </div>
-
-                <Button
-                    v-if="canManage"
-                    data-test="add-category"
-                    @click="openAdd"
-                >
-                    <Plus />
-                    Add category
-                </Button>
-            </div>
-
-            <form
-                class="flex max-w-sm gap-2"
-                role="search"
-                @submit.prevent="runSearch"
-            >
-                <Label for="search" class="sr-only">Search categories</Label>
-                <Input
-                    id="search"
-                    v-model="search"
-                    type="search"
-                    placeholder="Search by name"
-                />
-                <Button type="submit" variant="outline">
-                    <Search />
-                    Search
-                </Button>
-            </form>
-
-            <Deferred data="categories">
-                <template #fallback>
-                    <TableSkeleton :rows="5" label="Loading categories" />
+            <PageHeader title="Categories">
+                <template v-if="canManage" #actions>
+                    <Button data-test="add-category" @click="openAdd">
+                        <Plus />
+                        Add Category
+                    </Button>
                 </template>
+            </PageHeader>
 
-                <div class="rounded-lg border bg-card">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Name</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead v-if="canManage" class="sr-only">
-                                    Actions
-                                </TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            <TableRow v-if="categories?.length === 0">
-                                <TableCell
-                                    :colspan="canManage ? 3 : 2"
-                                    class="py-8 text-center text-muted-foreground"
-                                >
-                                    No categories found.
-                                </TableCell>
-                            </TableRow>
-                            <TableRow
-                                v-for="category in categories"
-                                :key="category.id"
-                            >
-                                <TableCell>
-                                    <div class="font-medium">
-                                        {{ category.name }}
-                                    </div>
-                                    <div
-                                        v-if="category.description"
-                                        class="text-sm text-muted-foreground"
-                                    >
-                                        {{ category.description }}
-                                    </div>
-                                </TableCell>
-                                <TableCell>
-                                    <Badge
-                                        :variant="
-                                            category.is_active
-                                                ? 'secondary'
-                                                : 'outline'
-                                        "
-                                    >
-                                        {{
-                                            category.is_active
-                                                ? 'Active'
-                                                : 'Inactive'
-                                        }}
-                                    </Badge>
-                                </TableCell>
-                                <TableCell v-if="canManage" class="text-right">
-                                    <div class="flex justify-end gap-2">
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            @click="openEdit(category)"
-                                        >
-                                            <Pencil />
-                                            Edit
-                                        </Button>
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            :aria-label="`Delete ${category.name}`"
-                                            @click="askDelete(category)"
-                                        >
-                                            <Trash2 />
-                                        </Button>
-                                    </div>
-                                </TableCell>
-                            </TableRow>
-                        </TableBody>
-                    </Table>
-                </div>
-            </Deferred>
+            <DataTable
+                table-key="categories"
+                caption="Categories"
+                :columns="columns"
+                :rows="rows"
+                :facets="facets"
+                :filter-options="{ status: statusOptions }"
+                search-label="Search names and descriptions"
+                default-sort="name"
+                :row-name="(category) => category.name"
+                :row-has-actions="() => canManage"
+                empty-title="No categories yet"
+            >
+                <template v-if="canManage" #row-actions="{ row }">
+                    <DropdownMenuItem
+                        class="min-h-11"
+                        :data-test="`edit-${row.id}`"
+                        @select="openEdit(row)"
+                    >
+                        <Pencil />
+                        Edit Category
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                        class="min-h-11"
+                        variant="destructive"
+                        :data-test="`delete-${row.id}`"
+                        @select="askDelete(row)"
+                    >
+                        <Trash2 />
+                        Delete Category
+                    </DropdownMenuItem>
+                </template>
+            </DataTable>
         </div>
 
         <Dialog v-model:open="formOpen">
@@ -255,32 +201,26 @@ function confirmDelete(): void {
                                     : 'Add category'
                             }}
                         </DialogTitle>
-                        <DialogDescription>
-                            Names must be unique. Inactive categories stay in
-                            the list but can't be picked.
+                        <DialogDescription class="sr-only">
+                            Fill in the category's details.
                         </DialogDescription>
                     </DialogHeader>
 
-                    <div class="grid gap-2">
-                        <Label for="category_name">Name</Label>
-                        <Input
-                            id="category_name"
-                            v-model="form.name"
-                            required
-                        />
-                        <InputError :message="form.errors.name" />
-                    </div>
+                    <FormField
+                        label="Name"
+                        :error="form.errors.name"
+                        v-slot="{ field }"
+                    >
+                        <Input v-bind="field" v-model="form.name" required />
+                    </FormField>
 
-                    <div class="grid gap-2">
-                        <Label for="category_description">
-                            Description (optional)
-                        </Label>
-                        <Input
-                            id="category_description"
-                            v-model="form.description"
-                        />
-                        <InputError :message="form.errors.description" />
-                    </div>
+                    <FormField
+                        label="Description (Optional)"
+                        :error="form.errors.description"
+                        v-slot="{ field }"
+                    >
+                        <Input v-bind="field" v-model="form.description" />
+                    </FormField>
 
                     <div class="flex items-center gap-2">
                         <Checkbox
@@ -288,7 +228,6 @@ function confirmDelete(): void {
                             v-model="form.is_active"
                         />
                         <Label for="category_active">Active</Label>
-                        <InputError :message="form.errors.is_active" />
                     </div>
 
                     <DialogFooter>
@@ -303,38 +242,10 @@ function confirmDelete(): void {
                             :disabled="!form.name"
                             :loading="form.processing"
                         >
-                            {{ editing ? 'Save changes' : 'Add category' }}
+                            {{ editing ? 'Save Changes' : 'Add Category' }}
                         </Button>
                     </DialogFooter>
                 </form>
-            </DialogContent>
-        </Dialog>
-
-        <Dialog v-model:open="deleteOpen">
-            <DialogContent v-if="deleting">
-                <DialogHeader>
-                    <DialogTitle>Delete {{ deleting.name }}?</DialogTitle>
-                    <DialogDescription>
-                        This can't be undone. Mark it inactive instead if you
-                        may need it again.
-                    </DialogDescription>
-                </DialogHeader>
-                <DialogFooter>
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        @click="deleteOpen = false"
-                    >
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="destructive"
-                        :loading="deleteProcessing"
-                        @click="confirmDelete"
-                    >
-                        Delete
-                    </Button>
-                </DialogFooter>
             </DialogContent>
         </Dialog>
     </AppLayout>

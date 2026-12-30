@@ -12,30 +12,47 @@ beforeEach(function () {
 });
 
 test('staff can open the categories page and the list loads after it opens', function () {
-    Category::factory()->count(2)->create();
+    Category::factory()->count(3)->create();
 
     $this->actingAs($this->staff)
         ->get('/categories')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('categories/Index')
-            ->missing('categories')
+            ->missing('rows')
             ->where('canManage', true)
-            ->loadDeferredProps(fn (Assert $reload) => $reload->has('categories', 2))
+            ->loadDeferredProps(fn (Assert $reload) => $reload->has('rows.data', 3))
         );
 });
 
 test('the search box filters by name', function () {
     Category::factory()->create(['name' => 'Office supplies']);
     Category::factory()->create(['name' => 'Vehicles']);
+    Category::factory()->create(['name' => 'Furniture']);
 
     $this->actingAs($this->staff)
         ->get('/categories?search=office')
         ->assertInertia(fn (Assert $page) => $page
-            ->where('filters.search', 'office')
             ->loadDeferredProps(fn (Assert $reload) => $reload
-                ->has('categories', 1)
-                ->where('categories.0.name', 'Office supplies')
+                ->has('rows.data', 1)
+                ->where('rows.data.0.name', 'Office supplies')
+            )
+        );
+});
+
+test('the status filter and the sort run on the server', function () {
+    Category::factory()->create(['name' => 'Beta', 'is_active' => true]);
+    Category::factory()->create(['name' => 'Alpha', 'is_active' => true]);
+    Category::factory()->create(['name' => 'Gamma', 'is_active' => false]);
+
+    $this->actingAs($this->staff)
+        ->get('/categories?filter[status]=1&sort=-name')
+        ->assertInertia(fn (Assert $page) => $page
+            ->loadDeferredProps(fn (Assert $reload) => $reload
+                ->has('rows.data', 2)
+                ->where('rows.data.0.name', 'Beta')
+                ->where('rows.data.1.name', 'Alpha')
+                ->where('facets.status', ['1' => 2, '0' => 1])
             )
         );
 });

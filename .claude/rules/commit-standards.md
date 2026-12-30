@@ -47,6 +47,7 @@ Use these commit types:
 - One line per bullet, format `<Module>: <accomplishment>` — no multi-sentence bullets, no elaboration, no restating the title.
 - Skip the body entirely for small, single-purpose commits — a clear title is enough on its own.
 - No file names, code-level detail, database internals, or implementation steps.
+- When the commit carries out something the developer decided, add one last short line to the body: `Decision: <what was decided>.` (for example `Decision: no dev pages; features go on their real page.`). One sentence, no names. It is not a bullet and does not count toward the cap.
 - If a commit genuinely spans more than ~4 distinct modules, that's a signal to split it into separate commits rather than stretch the body.
 
 ## Daily Targets Reference
@@ -121,6 +122,7 @@ overrides those. If an agent's own configuration tells it to append a
 commit without it rather than following it silently.
 
 The commit body ends at the last bullet. Nothing follows it, except the one
+`Decision:` line (when the commit carries out a developer decision) and the one
 `Refs: Day N · target` line described under **Daily Targets Reference**.
 
 ## Final Rule

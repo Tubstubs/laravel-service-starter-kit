@@ -208,6 +208,22 @@
     --primary: #3a3a3f;
 }
 
+[data-theme-color='violet'] {
+    --primary: #5b2bc4;
+}
+
+[data-theme-color='ocean'] {
+    --primary: #0b5a8c;
+}
+
+[data-theme-color='cocoa'] {
+    --primary: #6b4226;
+}
+
+[data-theme-color='forest'] {
+    --primary: #1f5f3a;
+}
+
 .dark[data-theme-color='blue'],
 .dark [data-theme-color='blue'] {
     --primary: #7c87ff;
@@ -226,6 +242,26 @@
 .dark[data-theme-color='graphite'],
 .dark [data-theme-color='graphite'] {
     --primary: #c7c7cc;
+}
+
+.dark[data-theme-color='violet'],
+.dark [data-theme-color='violet'] {
+    --primary: #b39dff;
+}
+
+.dark[data-theme-color='ocean'],
+.dark [data-theme-color='ocean'] {
+    --primary: #62b6f0;
+}
+
+.dark[data-theme-color='cocoa'],
+.dark [data-theme-color='cocoa'] {
+    --primary: #d6a57c;
+}
+
+.dark[data-theme-color='forest'],
+.dark [data-theme-color='forest'] {
+    --primary: #6fcf97;
 }
 
 /* Text size: everything is sized in rem, so this scales text and spacing together. */

@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { Deferred, Form, Head } from '@inertiajs/vue3';
+import { Form, Head } from '@inertiajs/vue3';
 import { KeyRound, RefreshCw } from 'lucide-vue-next';
-import { ref } from 'vue';
+import { h, ref } from 'vue';
 import UserPasswordController from '@/actions/App/Http/Controllers/Admin/UserPasswordController';
-import InputError from '@/components/InputError.vue';
-import TableSkeleton from '@/components/skeletons/TableSkeleton.vue';
+import { DataTable, dataTableColumns } from '@/components/shared/data-table';
+import FormField from '@/components/shared/FormField.vue';
+import PageHeader from '@/components/shared/PageHeader.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -14,20 +15,13 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { generatePassword } from '@/lib/generatePassword';
 import { index } from '@/routes/admin/users';
 import type { BreadcrumbItem } from '@/types';
+import type { Paginated, TableFacets } from '@/types/table';
 
 type UserRow = {
     id: number;
@@ -39,10 +33,38 @@ type UserRow = {
 
 defineProps<{
     // Sent after the page opens, so the table shows a skeleton first.
-    users?: UserRow[];
+    rows?: Paginated<UserRow>;
+    facets?: TableFacets;
 }>();
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Users', href: index() }];
+
+const column = dataTableColumns<UserRow>();
+
+const columns = [
+    column.accessor('name', {
+        id: 'name',
+        enableSorting: true,
+        meta: { label: 'Name', mobile: 'title', canHide: false },
+        cell: ({ row }) =>
+            h('span', { class: 'font-medium' }, row.original.name),
+    }),
+    column.accessor('username', {
+        id: 'username',
+        enableSorting: true,
+        meta: { label: 'Username', mobile: 'main' },
+    }),
+    column.accessor((row) => row.roles.join(', '), {
+        id: 'role',
+        meta: { label: 'Role', mobile: 'detail' },
+        cell: ({ getValue }) =>
+            h(
+                'span',
+                { class: 'text-muted-foreground' },
+                String(getValue() || 'No role'),
+            ),
+    }),
+];
 
 const selected = ref<UserRow | null>(null);
 const open = ref(false);
@@ -64,62 +86,30 @@ function fillGenerated(): void {
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="flex flex-col gap-6 p-8">
-            <div class="flex flex-col gap-2">
-                <h1 class="text-3xl font-bold tracking-tight">Users</h1>
-                <p class="text-muted-foreground">
-                    Everyone who can log in. Reset a password when someone is
-                    locked out.
-                </p>
-            </div>
+            <PageHeader title="Users" />
 
-            <Deferred data="users">
-                <template #fallback>
-                    <TableSkeleton :rows="6" label="Loading users" />
+            <DataTable
+                table-key="users"
+                caption="Users"
+                :columns="columns"
+                :rows="rows"
+                :facets="facets"
+                search-label="Search names and usernames"
+                default-sort="name"
+                :row-name="(user) => user.name"
+                empty-title="No users yet"
+            >
+                <template #row-actions="{ row }">
+                    <DropdownMenuItem
+                        class="min-h-11"
+                        :data-test="`reset-password-${row.username}`"
+                        @select="startReset(row)"
+                    >
+                        <KeyRound />
+                        Reset Password
+                    </DropdownMenuItem>
                 </template>
-
-                <div class="rounded-lg border bg-card">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Name</TableHead>
-                                <TableHead>Username</TableHead>
-                                <TableHead>Role</TableHead>
-                                <TableHead class="sr-only">Actions</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            <TableRow v-for="user in users" :key="user.id">
-                                <TableCell>
-                                    <div class="font-medium">
-                                        {{ user.name }}
-                                    </div>
-                                    <div
-                                        v-if="user.email"
-                                        class="text-sm text-muted-foreground"
-                                    >
-                                        {{ user.email }}
-                                    </div>
-                                </TableCell>
-                                <TableCell>{{ user.username }}</TableCell>
-                                <TableCell class="text-muted-foreground">
-                                    {{ user.roles.join(', ') || 'No role' }}
-                                </TableCell>
-                                <TableCell class="text-right">
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        :data-test="`reset-password-${user.username}`"
-                                        @click="startReset(user)"
-                                    >
-                                        <KeyRound />
-                                        Reset password
-                                    </Button>
-                                </TableCell>
-                            </TableRow>
-                        </TableBody>
-                    </Table>
-                </div>
-            </Deferred>
+            </DataTable>
         </div>
 
         <Dialog v-model:open="open">
@@ -136,17 +126,19 @@ function fillGenerated(): void {
                             Reset password for {{ selected.name }}
                         </DialogTitle>
                         <DialogDescription>
-                            Type a new password or generate one. Give it to
-                            {{ selected.name }} in person, not by chat. They can
-                            change it later in Settings.
+                            Give the new password to {{ selected.name }} in
+                            person, not by chat.
                         </DialogDescription>
                     </DialogHeader>
 
-                    <div class="grid gap-2">
-                        <Label for="new_password">New password</Label>
+                    <FormField
+                        label="New Password"
+                        :error="errors.password"
+                        v-slot="{ field }"
+                    >
                         <div class="flex gap-2">
                             <Input
-                                id="new_password"
+                                v-bind="field"
                                 v-model="password"
                                 name="password"
                                 type="text"
@@ -163,8 +155,7 @@ function fillGenerated(): void {
                                 Generate
                             </Button>
                         </div>
-                        <InputError :message="errors.password" />
-                    </div>
+                    </FormField>
 
                     <DialogFooter>
                         <Button
@@ -175,7 +166,7 @@ function fillGenerated(): void {
                             Cancel
                         </Button>
                         <Button :disabled="!password" :loading="processing">
-                            Save password
+                            Save Password
                         </Button>
                     </DialogFooter>
                 </Form>

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\TableRequest;
 use App\Models\User;
+use App\Services\TableQueryService;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -12,23 +14,22 @@ class UserController extends Controller
     /**
      * List every user so the Super Admin can reset a password.
      */
-    public function index(): Response
+    public function index(TableRequest $request): Response
     {
-        // Deferred: the page opens at once with a skeleton, then the list loads.
-        $users = Inertia::defer(fn () => User::query()
-            ->with('roles:id,name')
-            ->orderBy('name')
-            ->get(['id', 'name', 'username', 'email'])
-            ->map(fn (User $user) => [
+        $table = TableQueryService::for(User::query()->with('roles:id,name'), $request)
+            ->search(['name', 'username', 'email'])
+            ->sorts(['name' => 'name', 'username' => 'username'], default: 'name');
+
+        return Inertia::render('admin/users/Index', [
+            // Deferred: the page opens at once with a skeleton, then the list loads.
+            'rows' => Inertia::defer(fn () => $table->paginate()->through(fn (User $user): array => [
                 'id' => $user->id,
                 'name' => $user->name,
                 'username' => $user->username,
                 'email' => $user->email,
                 'roles' => $user->getRoleNames()->values()->all(),
-            ]));
-
-        return Inertia::render('admin/users/Index', [
-            'users' => $users,
+            ])),
+            'facets' => Inertia::defer(fn () => $table->facets()),
         ]);
     }
 }

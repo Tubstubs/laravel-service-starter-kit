@@ -22,10 +22,10 @@ test('the users list loads after the page opens', function () {
         ->get('/admin/users')
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/users/Index')
-            ->missing('users')
+            ->missing('rows')
             ->loadDeferredProps(fn (Assert $reload) => $reload
-                ->has('users', 2)
-                ->where('users.0.roles', fn ($roles) => count($roles) === 1)
+                ->has('rows.data', 2)
+                ->where('rows.data.0.roles', fn ($roles) => count($roles) === 1)
             )
         );
 });

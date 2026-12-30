@@ -26,6 +26,7 @@ const { isCurrentUrl } = useCurrentUrl();
                     as-child
                     :is-active="isCurrentUrl(item.href)"
                     :tooltip="item.title"
+                    class="data-[active=true]:text-sidebar-primary data-[active=true]:hover:text-sidebar-primary"
                 >
                     <Link :href="item.href">
                         <component :is="item.icon" />

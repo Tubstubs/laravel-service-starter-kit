@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\RoleRequest;
+use App\Http\Requests\TableRequest;
 use App\Services\RoleService;
+use App\Services\TableQueryService;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -15,24 +17,22 @@ class RoleController extends Controller
     /**
      * List the roles with what each one can do.
      */
-    public function index(RoleService $roles): Response
+    public function index(TableRequest $request, RoleService $roles): Response
     {
-        // Deferred: the page opens at once with a skeleton, then the list loads.
-        $list = Inertia::defer(fn () => Role::query()
-            ->with('permissions:id,name')
-            ->withCount('users')
-            ->orderBy('name')
-            ->get()
-            ->map(fn (Role $role): array => [
+        $table = TableQueryService::for(Role::query()->with('permissions:id,name')->withCount('users'), $request)
+            ->search(['name'])
+            ->sorts(['name' => 'name', 'people' => 'users_count'], default: 'name');
+
+        return Inertia::render('admin/roles/Index', [
+            // Deferred: the page opens at once with a skeleton, then the list loads.
+            'rows' => Inertia::defer(fn () => $table->paginate()->through(fn (Role $role): array => [
                 'id' => $role->id,
                 'name' => $role->name,
                 'permissions' => $role->permissions->pluck('name')->sort()->values()->all(),
                 'users_count' => $role->getAttribute('users_count'),
                 'locked' => $roles->isSuperAdmin($role),
-            ]));
-
-        return Inertia::render('admin/roles/Index', [
-            'roles' => $list,
+            ])),
+            'facets' => Inertia::defer(fn () => $table->facets()),
             'permissions' => $roles->assignablePermissions(),
         ]);
     }
