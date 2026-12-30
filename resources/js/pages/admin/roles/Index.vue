@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { Deferred, Head, router, useForm, usePage } from '@inertiajs/vue3';
-import { Lock, Pencil, Plus, Trash2 } from 'lucide-vue-next';
-import { computed, ref } from 'vue';
+import { Head, router, useForm } from '@inertiajs/vue3';
+import { Pencil, Plus, Trash2 } from 'lucide-vue-next';
+import { computed, h, ref } from 'vue';
+import { toast } from 'vue-sonner';
 import RoleController from '@/actions/App/Http/Controllers/Admin/RoleController';
 import InputError from '@/components/InputError.vue';
-import TableSkeleton from '@/components/skeletons/TableSkeleton.vue';
+import { DataTable, dataTableColumns } from '@/components/shared/data-table';
+import FormField from '@/components/shared/FormField.vue';
+import PageHeader from '@/components/shared/PageHeader.vue';
+import StatusPill from '@/components/shared/StatusPill.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -15,19 +19,17 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import {
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { useConfirm } from '@/composables/useConfirm';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { index } from '@/routes/admin/roles';
 import type { BreadcrumbItem } from '@/types';
+import type { Paginated, TableFacets } from '@/types/table';
 
 type RoleRow = {
     id: number;
@@ -39,7 +41,8 @@ type RoleRow = {
 
 const props = defineProps<{
     // Sent after the page opens, so the table shows a skeleton first.
-    roles?: RoleRow[];
+    rows?: Paginated<RoleRow>;
+    facets?: TableFacets;
     // Every permission a role can be given, like "categories.view".
     permissions: string[];
 }>();
@@ -110,29 +113,85 @@ function save(): void {
     });
 }
 
-const page = usePage();
-const deleteError = computed(() => page.props.errors?.role);
+const column = dataTableColumns<RoleRow>();
 
-const deleting = ref<RoleRow | null>(null);
-const deleteOpen = ref(false);
-const deleteProcessing = ref(false);
+const columns = [
+    column.accessor('name', {
+        id: 'name',
+        enableSorting: true,
+        meta: { label: 'Role', mobile: 'title', canHide: false },
+        cell: ({ row }) =>
+            h('span', { class: 'font-medium' }, row.original.name),
+    }),
+    column.accessor(
+        (row) =>
+            row.locked
+                ? 'Everything'
+                : row.permissions.join(', ') || 'Nothing yet',
+        {
+            id: 'can_do',
+            meta: { label: 'Can Do', mobile: 'main' },
+            cell: ({ getValue }) =>
+                h(
+                    'span',
+                    { class: 'whitespace-normal text-muted-foreground' },
+                    String(getValue()),
+                ),
+        },
+    ),
+    column.accessor('users_count', {
+        id: 'people',
+        enableSorting: true,
+        meta: {
+            label: 'People',
+            mobile: 'detail',
+            mobileText: (row: RoleRow) =>
+                row.users_count === 1
+                    ? '1 person'
+                    : `${row.users_count} people`,
+        },
+        cell: ({ row }) =>
+            h(
+                'span',
+                { class: 'tabular-nums' },
+                String(row.original.users_count),
+            ),
+    }),
+    column.accessor((row) => (row.locked ? 'locked' : ''), {
+        id: 'state',
+        meta: {
+            label: 'State',
+            mobile: 'status',
+            canHide: false,
+            mobileText: (row: RoleRow) => (row.locked ? 'Locked' : null),
+        },
+        cell: ({ row }) =>
+            row.original.locked
+                ? h(StatusPill, { label: 'Locked', tone: 'neutral' })
+                : null,
+    }),
+];
 
-function askDelete(role: RoleRow): void {
-    deleting.value = role;
-    deleteOpen.value = true;
-}
+const { confirm } = useConfirm();
 
-function confirmDelete(): void {
-    if (!deleting.value) {
-        return;
-    }
-
-    router.visit(RoleController.destroy(String(deleting.value.id)), {
-        preserveScroll: true,
-        onStart: () => (deleteProcessing.value = true),
-        onFinish: () => (deleteProcessing.value = false),
-        onSuccess: () => (deleteOpen.value = false),
+async function askDelete(role: RoleRow): Promise<void> {
+    const confirmed = await confirm({
+        title: `Delete the ${role.name} role?`,
+        description: 'Only a role with no people in it can be deleted.',
+        confirmLabel: 'Delete Role',
+        destructive: true,
     });
+
+    if (confirmed) {
+        router.visit(RoleController.destroy(String(role.id)), {
+            preserveScroll: true,
+            onError: (errors) => {
+                if (errors.role) {
+                    toast.error(errors.role);
+                }
+            },
+        });
+    }
 }
 </script>
 
@@ -141,86 +200,47 @@ function confirmDelete(): void {
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="flex flex-col gap-6 p-8">
-            <div class="flex flex-wrap items-end justify-between gap-4">
-                <div class="flex flex-col gap-2">
-                    <h1 class="text-3xl font-bold tracking-tight">Roles</h1>
-                    <p class="text-muted-foreground">
-                        What each role can open and change. The Super Admin can
-                        do everything and can't be edited.
-                    </p>
-                </div>
-
-                <Button data-test="add-role" @click="openAdd">
-                    <Plus />
-                    Add role
-                </Button>
-            </div>
-
-            <Deferred data="roles">
-                <template #fallback>
-                    <TableSkeleton :rows="3" label="Loading roles" />
+            <PageHeader title="Roles">
+                <template #actions>
+                    <Button data-test="add-role" @click="openAdd">
+                        <Plus />
+                        Add Role
+                    </Button>
                 </template>
+            </PageHeader>
 
-                <div class="rounded-lg border bg-card">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Role</TableHead>
-                                <TableHead>Can do</TableHead>
-                                <TableHead>People</TableHead>
-                                <TableHead class="sr-only">Actions</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            <TableRow v-for="role in roles" :key="role.id">
-                                <TableCell class="font-medium">
-                                    {{ role.name }}
-                                </TableCell>
-                                <TableCell class="text-muted-foreground">
-                                    <template v-if="role.locked">
-                                        Everything
-                                    </template>
-                                    <template v-else>
-                                        {{
-                                            role.permissions.join(', ') ||
-                                            'Nothing yet'
-                                        }}
-                                    </template>
-                                </TableCell>
-                                <TableCell>{{ role.users_count }}</TableCell>
-                                <TableCell class="text-right">
-                                    <span
-                                        v-if="role.locked"
-                                        class="inline-flex items-center gap-1 text-sm text-muted-foreground"
-                                    >
-                                        <Lock class="size-4" />
-                                        Locked
-                                    </span>
-                                    <div v-else class="flex justify-end gap-2">
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            :data-test="`edit-role-${role.id}`"
-                                            @click="openEdit(role)"
-                                        >
-                                            <Pencil />
-                                            Edit
-                                        </Button>
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            :aria-label="`Delete ${role.name}`"
-                                            @click="askDelete(role)"
-                                        >
-                                            <Trash2 />
-                                        </Button>
-                                    </div>
-                                </TableCell>
-                            </TableRow>
-                        </TableBody>
-                    </Table>
-                </div>
-            </Deferred>
+            <DataTable
+                table-key="roles"
+                caption="Roles"
+                :columns="columns"
+                :rows="rows"
+                :facets="facets"
+                search-label="Search roles"
+                default-sort="name"
+                :row-name="(role) => role.name"
+                :row-has-actions="(role) => !role.locked"
+                empty-title="No roles yet"
+            >
+                <template #row-actions="{ row }">
+                    <DropdownMenuItem
+                        class="min-h-11"
+                        :data-test="`edit-role-${row.id}`"
+                        @select="openEdit(row)"
+                    >
+                        <Pencil />
+                        Edit Role
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                        class="min-h-11"
+                        variant="destructive"
+                        @select="askDelete(row)"
+                    >
+                        <Trash2 />
+                        Delete Role
+                    </DropdownMenuItem>
+                </template>
+            </DataTable>
         </div>
 
         <Dialog v-model:open="formOpen">
@@ -236,11 +256,13 @@ function confirmDelete(): void {
                         </DialogDescription>
                     </DialogHeader>
 
-                    <div class="grid gap-2">
-                        <Label for="role_name">Name</Label>
-                        <Input id="role_name" v-model="form.name" required />
-                        <InputError :message="form.errors.name" />
-                    </div>
+                    <FormField
+                        label="Name"
+                        :error="form.errors.name"
+                        v-slot="{ field }"
+                    >
+                        <Input v-bind="field" v-model="form.name" required />
+                    </FormField>
 
                     <fieldset
                         v-for="group in groups"
@@ -281,40 +303,10 @@ function confirmDelete(): void {
                             :disabled="!form.name"
                             :loading="form.processing"
                         >
-                            {{ editing ? 'Save changes' : 'Add role' }}
+                            {{ editing ? 'Save Changes' : 'Add Role' }}
                         </Button>
                     </DialogFooter>
                 </form>
-            </DialogContent>
-        </Dialog>
-
-        <Dialog v-model:open="deleteOpen">
-            <DialogContent v-if="deleting">
-                <DialogHeader>
-                    <DialogTitle
-                        >Delete the {{ deleting.name }} role?</DialogTitle
-                    >
-                    <DialogDescription>
-                        Only a role with no people in it can be deleted.
-                    </DialogDescription>
-                </DialogHeader>
-                <InputError :message="deleteError" />
-                <DialogFooter>
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        @click="deleteOpen = false"
-                    >
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="destructive"
-                        :loading="deleteProcessing"
-                        @click="confirmDelete"
-                    >
-                        Delete
-                    </Button>
-                </DialogFooter>
             </DialogContent>
         </Dialog>
     </AppLayout>

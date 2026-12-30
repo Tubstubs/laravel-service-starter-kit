@@ -16,12 +16,12 @@ test('the super admin can open the roles page and the list loads after it opens'
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/roles/Index')
-            ->missing('roles')
+            ->missing('rows')
             ->where('permissions', ['categories.manage', 'categories.view'])
             ->loadDeferredProps(fn (Assert $reload) => $reload
-                ->has('roles', 2)
-                ->where('roles.0.name', 'Staff')
-                ->where('roles.1.locked', true)
+                ->has('rows.data', 2)
+                ->where('rows.data.0.name', 'Staff')
+                ->where('rows.data.1.locked', true)
             )
         );
 });
